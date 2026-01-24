@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+@theme {
+  --font-headings: 'Outfit', sans-serif;
+  --font-body: 'Plus Jakarta Sans', sans-serif;
+
+  --color-obsidian: #0a0a0c;
+  --color-neon-cyan: #00f3ff;
+  --color-neon-purple: #bd00ff;
+  --color-ceramic: #fcfcfc;
+  --color-clean-blue: #007aff;
+
+  --animate-scan: scan 3s linear infinite;
+  --animate-pulse-glow: pulse-glow 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+
+  @keyframes scan {
+    0% {
+      top: 0%;
+    }
+
+    100% {
+      top: 100%;
+    }
+  }
+
+  @keyframes pulse-glow {
+
+    0%,
+    100% {
+      opacity: 1;
+    }
+
+    50% {
+      opacity: 0.5;
+    }
+  }
+}
+
+@layer base {
+  body {
+    @apply font-body bg-ceramic text-gray-900 transition-colors duration-300;
+  }
+
+  /* Dark mode override */
+  .dark body {
+    @apply bg-obsidian text-white;
+  }
+}
