@@ -1,172 +1,232 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, Zap, ShieldCheck, Mail, Lock, User } from 'lucide-react';
+import { ArrowRight, Zap, ShieldCheck, Mail, Lock, Activity, User, Hexagon } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import Background3D from '../components/ui/Background3D';
+import GlitchText from '../components/ui/GlitchText';
+import AstraLogo from '../components/ui/AstraLogo';
+import { useSound } from '../contexts/SoundContext';
 
 const Login = () => {
-    const { loginWithGoogle, enterSimulationMode, login, signup } = useAuth();
+    const { enterSimulationMode, login, signup } = useAuth();
     const navigate = useNavigate();
-    const [mode, setMode] = useState('login'); // login | signup | options
+    const { play } = useSound();
+    const [mode, setMode] = useState('login'); // login | signup
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [name, setName] = useState('');
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
 
-    const handleGoogleLogin = async () => {
-        try {
-            await loginWithGoogle();
-            // If auth successful (or handled in context), redirect
-            if (localStorage.getItem('astra_mock_mode') || document.cookie.includes('auth')) {
-                navigate('/');
-            }
-        } catch (e) {
-            setError("Google Auth failed. Try simulation mode.");
-        }
-    };
+    // Ambient Rotation State
+    const [rotation, setRotation] = useState(0);
+
+    useEffect(() => {
+        const interval = setInterval(() => {
+            setRotation(prev => (prev + 0.1) % 360);
+        }, 50);
+        return () => clearInterval(interval);
+    }, []);
 
     const handleEmailAuth = async (e) => {
         e.preventDefault();
+
+        // Strict Manual Validation
+        if (!email.trim() || !password.trim()) {
+            setError("Credentials Missing");
+            play('error');
+            return;
+        }
+        if (mode === 'signup' && !name.trim()) {
+            setError("Operative Name Required");
+            play('error');
+            return;
+        }
+
         setLoading(true);
         setError('');
+        play('click');
         try {
             if (mode === 'signup') {
-                await signup(email, password);
+                await signup(email, password, name);
             } else {
                 await login(email, password);
             }
+            play('success');
             navigate('/');
         } catch (err) {
-            setError(err.message || "Authentication failed");
+            setError("Identity Verification Failed");
+            play('error');
             setLoading(false);
         }
     };
 
     const handleSimulation = () => {
+        play('click');
         enterSimulationMode();
         navigate('/');
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-obsidian relative overflow-hidden font-body">
-            {/* Background Ambience */}
-            <div className="absolute top-0 left-0 w-full h-full overflow-hidden z-0">
-                <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-neon-purple/20 rounded-full blur-[128px] animate-pulse"></div>
-                <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-neon-cyan/20 rounded-full blur-[128px] animate-pulse delay-1000"></div>
+        <div className="relative min-h-screen flex items-center justify-center font-body overflow-hidden bg-black selection:bg-neon-cyan selection:text-black">
+            <Background3D variant="particles" />
+
+            {/* Ambient Background Glows */}
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-neon-purple/5 blur-[100px] rounded-full pointer-events-none animate-pulse-slow"></div>
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-neon-cyan/5 blur-[80px] rounded-full pointer-events-none"></div>
+
+            {/* Orbiting Rings */}
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
+                <div
+                    className="w-[700px] h-[700px] border border-white/5 rounded-full"
+                    style={{ transform: `rotate(${rotation}deg)` }}
+                >
+                    <div className="absolute top-0 left-1/2 w-2 h-2 bg-neon-cyan/50 rounded-full shadow-[0_0_10px_#00f3ff]"></div>
+                </div>
+                <div
+                    className="w-[500px] h-[500px] border border-white/5 rounded-full border-dashed"
+                    style={{ transform: `rotate(-${rotation * 1.5}deg)` }}
+                ></div>
             </div>
 
+            {/* THE MONOLITH */}
             <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="relative z-10 w-full max-w-md p-8 bg-white/5 backdrop-blur-2xl rounded-3xl border border-white/10 shadow-2xl"
+                initial={{ opacity: 0, scale: 0.9, y: 20 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                transition={{ duration: 0.8, ease: "easeOut" }}
+                className="relative z-10 w-full max-w-[420px] mx-4"
             >
-                <div className="text-center mb-8">
-                    <div className="w-16 h-16 mx-auto mb-6 bg-gradient-to-tr from-neon-cyan to-neon-purple rounded-2xl flex items-center justify-center shadow-[0_0_20px_rgba(0,243,255,0.4)]">
-                        <span className="text-white font-bold text-3xl">A</span>
-                    </div>
-                    <h1 className="text-4xl font-headings font-bold text-white mb-2">ASTRA</h1>
-                    <p className="text-gray-400">Advanced STEM Training & Reconnaissance Agent</p>
-                </div>
+                {/* Holographic Panel */}
+                <div className="backdrop-blur-xl bg-black/40 border border-white/10 rounded-2xl shadow-[0_0_50px_rgba(0,0,0,0.5)] overflow-hidden relative group">
 
-                <div className="space-y-4">
-                    {/* Form Section */}
-                    <AnimatePresence mode="wait">
-                        {mode === 'options' ? (
+                    {/* Top Accent */}
+                    <div className="h-1 w-full bg-gradient-to-r from-transparent via-neon-cyan to-transparent opacity-50"></div>
+
+                    <div className="p-8 md:p-10 relative z-10">
+
+                        {/* Header */}
+                        <div className="text-center mb-10">
                             <motion.div
-                                key="options"
-                                initial={{ opacity: 0, x: -20 }}
-                                animate={{ opacity: 1, x: 0 }}
-                                exit={{ opacity: 0, x: 20 }}
-                                className="space-y-4"
+                                animate={{ y: [0, -5, 0] }}
+                                transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
+                                className="inline-block relative mb-4"
                             >
-                                <button
-                                    onClick={handleGoogleLogin}
-                                    className="w-full py-4 px-6 bg-white text-gray-900 rounded-xl font-bold flex items-center justify-center gap-3 hover:bg-gray-100 transition-all transform hover:scale-[1.02]"
-                                >
-                                    <ShieldCheck className="w-5 h-5 text-neon-purple" />
-                                    Continue with Google
-                                </button>
-                                <button
-                                    onClick={() => setMode('login')}
-                                    className="w-full py-4 px-6 bg-white/10 text-white rounded-xl font-bold flex items-center justify-center gap-3 hover:bg-white/20 transition-all"
-                                >
-                                    <Mail className="w-5 h-5" />
-                                    Continue with Email
-                                </button>
+                                <div className="absolute inset-0 bg-neon-cyan/20 blur-xl rounded-full"></div>
+                                <AstraLogo className="w-16 h-16 relative z-10" />
                             </motion.div>
-                        ) : (
-                            <motion.form
-                                key="form"
-                                initial={{ opacity: 0, x: 20 }}
-                                animate={{ opacity: 1, x: 0 }}
-                                exit={{ opacity: 0, x: -20 }}
-                                onSubmit={handleEmailAuth}
-                                className="space-y-4"
-                            >
-                                {error && <div className="p-3 bg-red-500/20 text-red-400 text-sm rounded-lg text-center">{error}</div>}
+                            <h1 className="text-4xl font-headings font-bold text-white mb-2 tracking-tight">
+                                <GlitchText text="ASTRA" />
+                            </h1>
+                            <div className="flex items-center justify-center gap-2 text-[10px] font-mono text-neon-cyan/60 tracking-[0.3em] uppercase">
+                                <Hexagon className="w-3 h-3" />
+                                Secure Uplink V.3.0
+                            </div>
+                        </div>
 
-                                <div className="relative">
-                                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500" />
-                                    <input
-                                        type="email"
-                                        required
-                                        placeholder="Email Address"
-                                        className="w-full pl-12 pr-4 py-4 bg-black/20 border border-white/10 rounded-xl text-white outline-none focus:border-neon-cyan transition-colors"
-                                        value={email}
-                                        onChange={e => setEmail(e.target.value)}
-                                    />
-                                </div>
-                                <div className="relative">
-                                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500" />
-                                    <input
-                                        type="password"
-                                        required
-                                        placeholder="Password"
-                                        className="w-full pl-12 pr-4 py-4 bg-black/20 border border-white/10 rounded-xl text-white outline-none focus:border-neon-cyan transition-colors"
-                                        value={password}
-                                        onChange={e => setPassword(e.target.value)}
-                                    />
-                                </div>
-
-                                <button
-                                    type="submit"
-                                    disabled={loading}
-                                    className="w-full py-4 px-6 bg-gradient-to-r from-neon-purple to-indigo-600 text-white rounded-xl font-bold flex items-center justify-center gap-2 hover:opacity-90 transition-all disabled:opacity-50"
+                        {/* Error Display */}
+                        <AnimatePresence>
+                            {error && (
+                                <motion.div
+                                    initial={{ opacity: 0, height: 0 }}
+                                    animate={{ opacity: 1, height: 'auto' }}
+                                    exit={{ opacity: 0, height: 0 }}
+                                    className="mb-6 p-4 rounded-lg bg-red-500/10 border border-red-500/30 flex items-start gap-3 text-red-400 font-mono text-xs"
                                 >
-                                    {loading ? 'Processing...' : (mode === 'login' ? 'Sign In' : 'Create Account')}
-                                    <ArrowRight className="w-5 h-5" />
-                                </button>
+                                    <ShieldCheck className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                                    <span>{error}</span>
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
 
-                                <div className="flex justify-center gap-4 text-sm text-gray-400">
-                                    <button type="button" onClick={() => setMode(mode === 'login' ? 'signup' : 'login')} className="hover:text-white underline">
-                                        {mode === 'login' ? 'Create an account' : 'Already have an account?'}
-                                    </button>
-                                    <span>|</span>
-                                    <button type="button" onClick={() => setMode('options')} className="hover:text-white">
-                                        Back
-                                    </button>
+                        {/* Auth Form */}
+                        <form onSubmit={handleEmailAuth} className="space-y-5">
+                            <AnimatePresence mode="wait">
+                                {mode === 'signup' && (
+                                    <motion.div
+                                        initial={{ opacity: 0, height: 0 }}
+                                        animate={{ opacity: 1, height: 'auto' }}
+                                        exit={{ opacity: 0, height: 0 }}
+                                        className="overflow-hidden"
+                                    >
+                                        <div className="group relative">
+                                            <div className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 flex items-center justify-center">
+                                                <User className="w-5 h-5 text-gray-500 group-focus-within:text-neon-cyan transition-colors" />
+                                            </div>
+                                            <input
+                                                type="text"
+                                                placeholder="OPERATIVE DESIGNATION"
+                                                className="w-full bg-white/5 border border-white/10 rounded-xl py-4 pl-12 pr-4 text-white text-sm font-mono outline-none focus:border-neon-cyan focus:bg-white/10 transition-all placeholder:text-gray-600 focus:shadow-[0_0_15px_rgba(0,243,255,0.1)]"
+                                                value={name}
+                                                onChange={e => setName(e.target.value)}
+                                            />
+                                        </div>
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
+
+                            <div className="group relative">
+                                <div className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 flex items-center justify-center">
+                                    <Mail className="w-5 h-5 text-gray-500 group-focus-within:text-neon-cyan transition-colors" />
                                 </div>
-                            </motion.form>
-                        )}
-                    </AnimatePresence>
+                                <input
+                                    type="email"
+                                    placeholder="IDENTITY ID"
+                                    className="w-full bg-white/5 border border-white/10 rounded-xl py-4 pl-12 pr-4 text-white text-sm font-mono outline-none focus:border-neon-cyan focus:bg-white/10 transition-all placeholder:text-gray-600 focus:shadow-[0_0_15px_rgba(0,243,255,0.1)]"
+                                    value={email}
+                                    onChange={e => setEmail(e.target.value)}
+                                />
+                            </div>
 
-                    <div className="relative py-4">
-                        <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-white/10"></div></div>
-                        <div className="relative flex justify-center text-sm"><span className="px-2 bg-[#0a0a0c] text-gray-500">SYSTEM OVERRIDE</span></div>
+                            <div className="group relative">
+                                <div className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 flex items-center justify-center">
+                                    <Lock className="w-5 h-5 text-gray-500 group-focus-within:text-neon-purple transition-colors" />
+                                </div>
+                                <input
+                                    type="password"
+                                    placeholder="SECURITY KEY"
+                                    className="w-full bg-white/5 border border-white/10 rounded-xl py-4 pl-12 pr-4 text-white text-sm font-mono outline-none focus:border-neon-purple focus:bg-white/10 transition-all placeholder:text-gray-600 focus:shadow-[0_0_15px_rgba(188,19,254,0.1)]"
+                                    value={password}
+                                    onChange={e => setPassword(e.target.value)}
+                                />
+                            </div>
+
+                            <button
+                                type="submit"
+                                disabled={loading}
+                                className="w-full py-4 mt-2 bg-white text-black font-bold rounded-xl hover:bg-neon-cyan transition-colors flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(255,255,255,0.2)] hover:shadow-[0_0_30px_rgba(0,243,255,0.4)] relative overflow-hidden group/btn"
+                            >
+                                <span className="relative z-10 flex items-center gap-2">
+                                    {loading ? <Activity className="animate-spin w-5 h-5" /> : (mode === 'login' ? 'INITIALIZE LINK' : 'REGISTER IDENTITY')}
+                                    {!loading && <ArrowRight className="w-5 h-5 group-hover/btn:translate-x-1 transition-transform" />}
+                                </span>
+                            </button>
+                        </form>
+
+                        {/* Footer Actions */}
+                        <div className="mt-8 flex flex-col items-center gap-4 text-xs font-mono">
+                            <button
+                                onClick={() => {
+                                    play('click');
+                                    setMode(mode === 'login' ? 'signup' : 'login');
+                                }}
+                                className="text-gray-500 hover:text-white transition-colors uppercase tracking-wider"
+                            >
+                                {mode === 'login' ? '[ REQUEST NEW IDENTITY ]' : '[ RETURN TO LOGIN ]'}
+                            </button>
+
+                            <button
+                                onClick={handleSimulation}
+                                className="flex items-center gap-2 text-neon-purple/50 hover:text-neon-purple transition-colors hover:shadow-neon-purple/20 opacity-60 hover:opacity-100"
+                            >
+                                <Zap className="w-3 h-3" />
+                                <span>DEMO MODE (NO SAVE)</span>
+                            </button>
+                        </div>
                     </div>
 
-                    <button
-                        onClick={handleSimulation}
-                        className="w-full py-4 px-6 bg-gradient-to-r from-neon-cyan/10 to-neon-purple/10 border border-neon-cyan/50 text-neon-cyan rounded-xl font-bold flex items-center justify-center gap-3 hover:bg-neon-cyan/20 transition-all shadow-[0_0_15px_rgba(0,243,255,0.1)] group"
-                    >
-                        <Zap className="w-5 h-5 group-hover:animate-pulse" />
-                        Instant Simulation Access
-                        <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                    </button>
-                </div>
-
-                <div className="mt-8 text-center text-xs text-gray-600">
-                    SECURE CONNECTION ESTABLISHED • V.1.0.5
+                    {/* Scanlight Overlay */}
+                    <div className="absolute inset-0 bg-gradient-to-b from-transparent via-white/5 to-transparent -translate-y-full group-hover:translate-y-full transition-transform duration-1000 ease-in-out pointer-events-none"></div>
                 </div>
             </motion.div>
         </div>

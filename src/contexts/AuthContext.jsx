@@ -50,55 +50,90 @@ export const AuthProvider = ({ children }) => {
 
     const loginWithGoogle = async () => {
         if (!auth) {
-            alert("Firebase is not configured. Please use Simulation Mode.");
-            return;
+            console.warn("Firebase config missing. Defaulting to Simulation Mode.");
+            // Optional: Auto-fallback to simulation or throw specific error
+            throw new Error("Firebase configuration not found.");
         }
         try {
-            await signInWithPopup(auth, googleProvider);
+            const result = await signInWithPopup(auth, googleProvider);
+            return result;
         } catch (error) {
-            console.error("Auth Error", error);
-            throw error;
+            console.error("Google Auth Error:", error.code, error.message);
+            throw error; // Propagate to component for UI feedback
         }
     };
 
-    const signup = async (email, password) => {
-        if (auth) {
-            const { createUserWithEmailAndPassword, updateProfile } = await import('firebase/auth');
-            const result = await createUserWithEmailAndPassword(auth, email, password);
-            // Set default display name 
-            await updateProfile(result.user, { displayName: "Cadet Recruit" });
-            return result;
-        } else {
-            // Mock Signup
-            const newMockUser = { ...mockUser, email, displayName: 'Cadet Recruit' };
+    const signup = async (email, password, displayName) => {
+        if (!auth) {
+            // Mock Signup fallback
+            const newMockUser = { ...mockUser, email, displayName: displayName || 'Cadet Recruit' };
             localStorage.setItem('astra_mock_mode', 'true');
             localStorage.setItem('astra_mock_user', JSON.stringify(newMockUser));
             setCurrentUser(newMockUser);
             setIsMockUser(true);
+            return;
+        }
+
+        try {
+            const { createUserWithEmailAndPassword, updateProfile } = await import('firebase/auth');
+            const result = await createUserWithEmailAndPassword(auth, email, password);
+            await updateProfile(result.user, { displayName: displayName || 'Cadet' });
+            // Reload user to get updated profile
+            await result.user.reload();
+            setCurrentUser(auth.currentUser);
+            return result;
+        } catch (error) {
+            console.error("Signup Error:", error.code, error.message);
+            throw error;
+        }
+    };
+
+    const updateUserProfile = async (updates) => {
+        if (isMockUser) {
+            const updatedUser = { ...currentUser, ...updates };
+            localStorage.setItem('astra_mock_user', JSON.stringify(updatedUser));
+            setCurrentUser(updatedUser);
+            return;
+        }
+
+        if (auth && auth.currentUser) {
+            const { updateProfile } = await import('firebase/auth');
+            await updateProfile(auth.currentUser, updates);
+            // Force refresh logic if needed, or manually merge
+            setCurrentUser({ ...auth.currentUser, ...updates });
         }
     };
 
     const login = async (email, password) => {
-        if (auth) {
-            const { signInWithEmailAndPassword } = await import('firebase/auth');
-            return await signInWithEmailAndPassword(auth, email, password);
-        } else {
+        if (!auth) {
             // Mock Login
-            // Accept any credentials for demo
             localStorage.setItem('astra_mock_mode', 'true');
             setCurrentUser(mockUser);
             setIsMockUser(true);
+            return;
+        }
+
+        try {
+            const { signInWithEmailAndPassword } = await import('firebase/auth');
+            return await signInWithEmailAndPassword(auth, email, password);
+        } catch (error) {
+            console.error("Login Error:", error.code, error.message);
+            throw error;
         }
     };
 
     const logout = async () => {
-        if (isMockUser) {
-            localStorage.removeItem('astra_mock_mode');
-            localStorage.removeItem('astra_mock_user');
-            setIsMockUser(false);
-            setCurrentUser(null);
-        } else if (auth) {
-            await signOut(auth);
+        try {
+            if (isMockUser) {
+                localStorage.removeItem('astra_mock_mode');
+                localStorage.removeItem('astra_mock_user');
+                setIsMockUser(false);
+                setCurrentUser(null);
+            } else if (auth) {
+                await signOut(auth);
+            }
+        } catch (error) {
+            console.error("Logout Error:", error);
         }
     };
 
@@ -116,6 +151,7 @@ export const AuthProvider = ({ children }) => {
         login,
         logout,
         enterSimulationMode,
+        updateUserProfile,
         loading
     };
 

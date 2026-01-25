@@ -5,42 +5,34 @@ const ThemeContext = createContext();
 export const useTheme = () => useContext(ThemeContext);
 
 export const ThemeProvider = ({ children }) => {
-    const [isDark, setIsDark] = useState(true); // Default to Dark
-    const [themeVariant, setThemeVariant] = useState('obsidian'); // obsidian, neon, ceramic, clean
+    // 1. Initialize state based on storage or system preference
+    const [themeMode, setThemeMode] = useState(() => {
+        if (typeof window !== 'undefined') {
+            const saved = localStorage.getItem('astra_theme');
+            if (saved) return saved; // 'dark' or 'light'
+            return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        return 'dark';
+    });
 
-    // Effect to apply dark class
+    const isDark = themeMode === 'dark';
+
+    // 2. Apply theme to document (Always Dark)
     useEffect(() => {
         const root = window.document.documentElement;
-        if (isDark) {
-            root.classList.add('dark');
-        } else {
-            root.classList.remove('dark');
-        }
-    }, [isDark]);
-
-    // Effect to apply data-theme attribute
-    useEffect(() => {
-        document.documentElement.setAttribute('data-theme', themeVariant);
-    }, [themeVariant]);
+        root.classList.add('dark');
+        root.style.colorScheme = 'dark';
+        localStorage.setItem('astra_theme', 'dark');
+    }, []);
 
     const toggleTheme = () => {
-        setIsDark((prev) => {
-            const newDark = !prev;
-            // Auto-switch variant based on new mode
-            if (newDark) {
-                setThemeVariant('obsidian');
-            } else {
-                setThemeVariant('ceramic');
-            }
-            return newDark;
-        });
+        // Disabled: System is locked to Dark Mode
     };
 
     const value = {
-        isDark,
-        themeVariant,
-        toggleTheme,
-        setThemeVariant
+        themeMode: 'dark',
+        isDark: true,
+        toggleTheme
     };
 
     return (
